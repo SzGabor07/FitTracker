@@ -4,13 +4,13 @@ using FitTracker.Services.Interfaces;
 using FitTracker.Services.Services;
 using Scalar.AspNetCore;
 using FitTracker.API.Mappings;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<FitTrackerDbContext>(options =>
@@ -19,10 +19,29 @@ builder.Services.AddDbContext<FitTrackerDbContext>(options =>
 builder.Services.AddScoped<IDailyLogService, DailyLogService>();
 builder.Services.AddScoped<IExerciseSessionService, ExerciseSessionService>();
 builder.Services.AddScoped<IMealLogService, MealLogService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+
 builder.Services.AddAutoMapper(cfg =>
 {
     cfg.AddProfile<FitTrackerMappingProfile>();
 });
+
+// JWT Hitelesítés beállítása
+var jwtSettings = builder.Configuration.GetSection("Jwt");
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtSettings["Issuer"],
+            ValidAudience = jwtSettings["Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings["Key"]!))
+        };
+    });
 
 builder.Services.AddCors(options =>
 {
@@ -36,8 +55,6 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -45,14 +62,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 app.UseCors("AllowAngular");
-
+app.UseAuthentication();
 app.UseAuthorization();
-
-
-
-
 app.MapControllers();
-
 app.Run();

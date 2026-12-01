@@ -1,12 +1,14 @@
-﻿using FitTracker.Services.Interfaces;
-
-using Microsoft.AspNetCore.Http;
+﻿using FitTracker.Core.DTOs;
+using FitTracker.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using FitTracker.Core.Entities;
-using FitTracker.Core.DTOs;
+using System;
+using System.Security.Claims;
+using System.Threading.Tasks;
 
 namespace FitTracker.API.Controllers
 {
+    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class DailyLogsController : ControllerBase
@@ -17,47 +19,48 @@ namespace FitTracker.API.Controllers
             _dailyLogService = dailyLogService;
         }
 
+        private Guid GetCurrentUserId()
+        {
+            var idClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            return Guid.Parse(idClaim!);
+        }
+
         [HttpPost]
         public async Task<IActionResult> CreateLog([FromBody] DailyLogCreateDto logDto)
         {
-            if (logDto == null)
-            {
-                return BadRequest("Invalid log data.");
-            }
+            if (logDto == null) return BadRequest("Invalid log data.");
 
-            var createdLog = await _dailyLogService.CreateLogAsync(logDto);
-            return CreatedAtAction(nameof(CreateLog), new { id = createdLog.Id }, createdLog);
+            var createdLog = await _dailyLogService.CreateLogAsync(logDto, GetCurrentUserId());
+            return CreatedAtAction(nameof(GetLogById), new { id = createdLog.Id }, createdLog);
         }
 
         [HttpGet]
         public async Task<IActionResult> GetAllLogs()
         {
-            var logs = await _dailyLogService.GetAllLogsAsync();
+            var logs = await _dailyLogService.GetAllLogsAsync(GetCurrentUserId());
             return Ok(logs);
         }
 
         [HttpGet("{id}")]
         public async Task<IActionResult> GetLogById(Guid id)
         {
-            var log = await _dailyLogService.GetLogByIdAsync(id);
+            var log = await _dailyLogService.GetLogByIdAsync(id, GetCurrentUserId());
             if (log == null) return NotFound("The requested daily log was not found.");
             return Ok(log);
         }
 
-        
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateLog(Guid id, [FromBody] DailyLogUpdateDto logDto)
         {
-            var updatedLog = await _dailyLogService.UpdateLogAsync(id, logDto);
+            var updatedLog = await _dailyLogService.UpdateLogAsync(id, logDto, GetCurrentUserId());
             if (updatedLog == null) return NotFound("The daily log to be updated was not found.");
             return Ok(updatedLog);
         }
 
-        
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteLog(Guid id)
         {
-            var isDeleted = await _dailyLogService.DeleteLogAsync(id);
+            var isDeleted = await _dailyLogService.DeleteLogAsync(id, GetCurrentUserId());
             if (!isDeleted) return NotFound("The daily log to be deleted was not found.");
             return NoContent();
         }
@@ -65,12 +68,11 @@ namespace FitTracker.API.Controllers
         [HttpPost("seed")]
         public async Task<IActionResult> SeedTestData()
         {
-            var success = await _dailyLogService.SeedTestDataAsync();
-
+            var success = await _dailyLogService.SeedTestDataAsync(GetCurrentUserId());
             if (!success)
-                return BadRequest("Az adatbázis már tartalmaz adatokat! Ha újra akarod seedelni, előbb töröld a meglévőket.");
+                return BadRequest("Már vannak naplóid! Ha újra akarod seedelni, előbb töröld a meglévőket.");
 
-            return Ok("14 napnyi tesztadat (edzésekkel és étkezésekkel) sikeresen generálva!");
+            return Ok("14 napnyi tesztadat sikeresen generálva a fiókodhoz!");
         }
     }
 }

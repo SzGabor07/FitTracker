@@ -8,12 +8,12 @@ namespace FitTracker.Services.Interfaces
 {
     public interface IDailyLogService
     {
-        Task<DailyLogResponseDto> CreateLogAsync(DailyLogCreateDto newLogDto);
-        Task<IEnumerable<DailyLogResponseDto>> GetAllLogsAsync();
-        Task<DailyLogResponseDto?> GetLogByIdAsync(Guid id);
-        Task<DailyLogResponseDto?> UpdateLogAsync(Guid id, DailyLogUpdateDto updatedLogDto);
-        Task<bool> DeleteLogAsync(Guid id);
+        Task<DailyLogResponseDto> CreateLogAsync(DailyLogCreateDto newLogDto, Guid userId);
+        Task<IEnumerable<DailyLogResponseDto>> GetAllLogsAsync(Guid userId);
+        Task<DailyLogResponseDto?> GetLogByIdAsync(Guid id, Guid userId);
+        Task<DailyLogResponseDto?> UpdateLogAsync(Guid id, DailyLogUpdateDto updatedLogDto, Guid userId);
+        Task<bool> DeleteLogAsync(Guid id, Guid userId);
 
-        Task<bool> SeedTestDataAsync();
+        Task<bool> SeedTestDataAsync(Guid userId);
     }
 }
