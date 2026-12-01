@@ -1,0 +1,143 @@
+<div class="back-row">
+  <a routerLink="/logs" class="btn btn-secondary">← Vissza a naplókhoz</a>
+</div>
+
+@if (message) {
+  <div class="alert alert-success">{{ message }}</div>
+}
+@if (error) {
+  <div class="alert alert-error">{{ error }}</div>
+}
+
+@if (log) {
+  <section class="card form-card">
+    <h2>Nap adatainak szerkesztése ({{ log.date | date:'yyyy. MM. dd.' }})</h2>
+    <form (ngSubmit)="updateDailyLog()" class="inline-form">
+      <div class="form-group">
+        <label>Dátum</label>
+        <input type="date" [(ngModel)]="editLogData.date" name="date" required />
+      </div>
+      <div class="form-group">
+        <label>Nap típusa</label>
+        <select [(ngModel)]="editLogData.dayType" name="dayType">
+          @for (opt of dayTypeOptions; track opt.value) {
+            <option [ngValue]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Testsúly (kg)</label>
+        <input type="number" step="0.1" [(ngModel)]="editLogData.bodyWeight" name="bodyWeight" required />
+      </div>
+      <button type="submit" class="btn btn-primary">Mentés</button>
+    </form>
+  </section>
+
+  <div class="two-columns">
+    <section class="card">
+      <h2>🏋️ Edzések ({{ log.exercises.length }})</h2>
+
+      <div class="stack-form">
+        <input type="text" placeholder="Gyakorlat neve (pl. Fekvenyomás)" [(ngModel)]="newExercise.exerciseName" name="exName" />
+        <div class="row-3">
+          <div>
+            <label>Sorozat</label>
+            <input type="number" [(ngModel)]="newExercise.sets" name="sets" min="1" />
+          </div>
+          <div>
+            <label>Ismétlés</label>
+            <input type="number" [(ngModel)]="newExercise.reps" name="reps" min="1" />
+          </div>
+          <div>
+            <label>Súly (kg)</label>
+            <input type="number" [(ngModel)]="newExercise.weight" name="weight" min="0" />
+          </div>
+        </div>
+        <div class="form-btns">
+          <button type="button" class="btn btn-primary" (click)="saveExercise()">
+            {{ editingExerciseId ? 'Módosítás mentése' : '+ Gyakorlat hozzáadása' }}
+          </button>
+          @if (editingExerciseId) {
+            <button type="button" class="btn btn-secondary" (click)="resetExerciseForm()">Mégse</button>
+          }
+        </div>
+      </div>
+
+      <div class="item-list">
+        @for (ex of log.exercises; track ex.id) {
+          <div class="list-item">
+            <div>
+              <strong>{{ ex.exerciseName }}</strong>
+              <div class="muted">{{ ex.sets }} × {{ ex.reps }} — {{ ex.weight }} kg</div>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="btn-sm btn-secondary" (click)="startEditExercise(ex)">✏️</button>
+              <button type="button" class="btn-sm btn-danger" (click)="deleteExercise(ex.id)">🗑️</button>
+            </div>
+          </div>
+        } @empty {
+          <p class="muted">Nincs rögzített gyakorlat erre a napra.</p>
+        }
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>🍽️ Étkezések ({{ log.meals.length }})</h2>
+      <div class="macro-summary">
+        <span>🔥 <strong>{{ totalCalories | number:'1.0-0' }}</strong> kcal</span>
+        <span>🥩 <strong>{{ totalProtein | number:'1.0-0' }}</strong>g F</span>
+        <span>🍚 <strong>{{ totalCarbs | number:'1.0-0' }}</strong>g CH</span>
+        <span>🥑 <strong>{{ totalFats | number:'1.0-0' }}</strong>g ZS</span>
+      </div>
+
+      <div class="stack-form">
+        <input type="text" placeholder="Étkezés neve (pl. Csirkemell rizzsel)" [(ngModel)]="newMeal.mealName" name="mealName" />
+        <div class="row-4">
+          <div>
+            <label>Kcal</label>
+            <input type="number" [(ngModel)]="newMeal.calories" name="calories" min="0" />
+          </div>
+          <div>
+            <label>Fehérje (g)</label>
+            <input type="number" [(ngModel)]="newMeal.protein" name="protein" min="0" />
+          </div>
+          <div>
+            <label>CH (g)</label>
+            <input type="number" [(ngModel)]="newMeal.carbs" name="carbs" min="0" />
+          </div>
+          <div>
+            <label>Zsír (g)</label>
+            <input type="number" [(ngModel)]="newMeal.fats" name="fats" min="0" />
+          </div>
+        </div>
+        <div class="form-btns">
+          <button type="button" class="btn btn-primary" (click)="saveMeal()">
+            {{ editingMealId ? 'Módosítás mentése' : '+ Étkezés hozzáadása' }}
+          </button>
+          @if (editingMealId) {
+            <button type="button" class="btn btn-secondary" (click)="resetMealForm()">Mégse</button>
+          }
+        </div>
+      </div>
+
+      <div class="item-list">
+        @for (meal of log.meals; track meal.id) {
+          <div class="list-item">
+            <div>
+              <strong>{{ meal.mealName }}</strong>
+              <div class="muted">
+                {{ meal.calories }} kcal | F: {{ meal.protein }}g | CH: {{ meal.carbs }}g | ZS: {{ meal.fats }}g
+              </div>
+            </div>
+            <div class="item-actions">
+              <button type="button" class="btn-sm btn-secondary" (click)="startEditMeal(meal)">✏️</button>
+              <button type="button" class="btn-sm btn-danger" (click)="deleteMeal(meal.id)">🗑️</button>
+            </div>
+          </div>
+        } @empty {
+          <p class="muted">Nincs rögzített étkezés erre a napra.</p>
+        }
+      </div>
+    </section>
+  </div>
+}
