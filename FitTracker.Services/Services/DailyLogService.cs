@@ -24,6 +24,8 @@ namespace FitTracker.Services.Services
         public async Task<DailyLogResponseDto> CreateLogAsync(DailyLogCreateDto newLogDto)
         {
             var newLog = _mapper.Map<DailyLog>(newLogDto);
+            newLog.Date = DateTime.SpecifyKind(newLog.Date, DateTimeKind.Utc); // Ensure the date is stored in UTC
+
             await _context.DailyLogs.AddAsync(newLog);
             await _context.SaveChangesAsync();
             return _mapper.Map<DailyLogResponseDto>(newLog);
@@ -41,7 +43,10 @@ namespace FitTracker.Services.Services
 
         public async Task<DailyLogResponseDto?> GetLogByIdAsync(Guid id)
         {
-            var dailyLog = await _context.DailyLogs.FindAsync(id);
+            var dailyLog = await _context.DailyLogs
+                .Include(d => d.Exercises)
+                .Include(d => d.Meals)
+                .FirstOrDefaultAsync(d => d.Id == id);
             return dailyLog == null ? null : _mapper.Map<DailyLogResponseDto>(dailyLog);
         }
 
@@ -49,10 +54,15 @@ namespace FitTracker.Services.Services
         public async Task<DailyLogResponseDto?> UpdateLogAsync(Guid id, DailyLogUpdateDto updatedLogDto)
         {
             
-            var existingLog = await _context.DailyLogs.FindAsync(id);
+            var existingLog = await _context.DailyLogs
+                .Include(d => d.Exercises)
+                .Include(d => d.Meals)
+                .FirstOrDefaultAsync(d => d.Id == id);
             if (existingLog == null) return null;
 
             _mapper.Map(updatedLogDto, existingLog);
+            existingLog.Date = DateTime.SpecifyKind(existingLog.Date, DateTimeKind.Utc); // Ensure the date is stored in UTC
+
             await _context.SaveChangesAsync();
 
             return _mapper.Map<DailyLogResponseDto>(existingLog);

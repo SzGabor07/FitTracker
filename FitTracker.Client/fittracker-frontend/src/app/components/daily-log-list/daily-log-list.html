@@ -1,0 +1,73 @@
+<div class="page-header">
+  <h1>Napi Naplók</h1>
+  <button class="btn btn-secondary" (click)="seedData()">⚡ 14 nap tesztadat betöltése</button>
+</div>
+
+@if (message) {
+  <div class="alert alert-success">{{ message }}</div>
+}
+@if (error) {
+  <div class="alert alert-error">{{ error }}</div>
+}
+
+<section class="card form-card">
+  <h2>Új nap rögzítése</h2>
+  <form (ngSubmit)="createLog()" class="inline-form">
+    <div class="form-group">
+      <label>Dátum</label>
+      <input type="date" [(ngModel)]="newLog.date" name="date" required />
+    </div>
+
+    <div class="form-group">
+      <label>Nap típusa</label>
+      <select [(ngModel)]="newLog.dayType" name="dayType">
+        @for (opt of dayTypeOptions; track opt.value) {
+          <option [ngValue]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Testsúly (kg)</label>
+      <input type="number" step="0.1" [(ngModel)]="newLog.bodyWeight" name="bodyWeight" required />
+    </div>
+
+    <button type="submit" class="btn btn-primary">+ Hozzáadás</button>
+  </form>
+</section>
+
+@if (loading) {
+  <p>Betöltés...</p>
+} @else if (logs.length === 0) {
+  <div class="empty-state">
+    <p>Még nincs rögzített nap az adatbázisban. Adj hozzá egyet fent, vagy nyomd meg a tesztadatok gombot!</p>
+  </div>
+} @else {
+  <div class="logs-grid">
+    @for (log of logs; track log.id) {
+      <div class="card log-card">
+        <div class="log-card-header">
+          <div>
+            <h3>{{ log.date | date:'yyyy. MM. dd.' }}</h3>
+            <span class="badge" [class.badge-training]="log.dayType !== restDayValue">
+              {{ getDayTypeLabel(log.dayType) }}
+            </span>
+          </div>
+          <div class="weight-tag">{{ log.bodyWeight }} kg</div>
+        </div>
+
+        <div class="log-stats">
+          <div>🏋️ <strong>{{ log.exercises.length || 0 }}</strong> gyakorlat</div>
+          <div>🍽️ <strong>{{ log.meals.length || 0 }}</strong> étkezés</div>
+          <div>🔥 <strong>{{ getTotalCalories(log) | number:'1.0-0' }}</strong> kcal</div>
+          <div>🥩 <strong>{{ getTotalProtein(log) | number:'1.0-0' }}</strong> g fehérje</div>
+        </div>
+
+        <div class="card-actions">
+          <a [routerLink]="['/logs', log.id]" class="btn btn-primary">Megnyitás / Szerkesztés</a>
+          <button class="btn btn-danger" (click)="deleteLog(log.id)">Törlés</button>
+        </div>
+      </div>
+    }
+  </div>
+}

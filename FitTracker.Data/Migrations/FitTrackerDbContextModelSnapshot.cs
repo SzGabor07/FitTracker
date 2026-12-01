@@ -37,7 +37,12 @@ namespace FitTracker.Data.Migrations
                     b.Property<int>("DayType")
                         .HasColumnType("integer");
 
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("DailyLogs");
                 });
@@ -103,6 +108,36 @@ namespace FitTracker.Data.Migrations
                     b.ToTable("MealLogs");
                 });
 
+            modelBuilder.Entity("FitTracker.Core.Entities.User", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("FitTracker.Core.Entities.DailyLog", b =>
+                {
+                    b.HasOne("FitTracker.Core.Entities.User", "User")
+                        .WithMany("DailyLogs")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("FitTracker.Core.Entities.ExerciseSession", b =>
                 {
                     b.HasOne("FitTracker.Core.Entities.DailyLog", "DailyLog")
@@ -130,6 +165,11 @@ namespace FitTracker.Data.Migrations
                     b.Navigation("Exercises");
 
                     b.Navigation("Meals");
+                });
+
+            modelBuilder.Entity("FitTracker.Core.Entities.User", b =>
+                {
+                    b.Navigation("DailyLogs");
                 });
 #pragma warning restore 612, 618
         }

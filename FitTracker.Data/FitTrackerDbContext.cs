@@ -11,6 +11,8 @@ namespace FitTracker.Data
         public FitTrackerDbContext(DbContextOptions<FitTrackerDbContext> options) : base(options)
         {
         }
+
+        public DbSet<User> Users { get; set; }
         public DbSet<DailyLog> DailyLogs { get; set; }
         public DbSet<ExerciseSession> ExerciseSessions { get; set; }
         public DbSet<MealLog> MealLogs { get; set; }

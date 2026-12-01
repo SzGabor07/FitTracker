@@ -1,7 +1,8 @@
-﻿using FitTracker.Services.Interfaces;
+﻿using FitTracker.Core.DTOs;
+using FitTracker.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
-using FitTracker.Core.Entities;
-using FitTracker.Core.DTOs;
+using System;
+using System.Threading.Tasks;
 
 namespace FitTracker.API.Controllers
 {
@@ -20,14 +21,15 @@ namespace FitTracker.API.Controllers
         public async Task<IActionResult> CreateMealLog(Guid dailyLogId, [FromBody] MealLogCreateDto mealLog)
         {
             if (mealLog == null) return BadRequest("Invalid meal log data.");
+
             try
             {
                 var createdMealLog = await _mealLogService.CreateMealLogAsync(dailyLogId, mealLog);
-                return CreatedAtAction(nameof(CreateMealLog), new { id = createdMealLog.Id }, createdMealLog);
+                return Ok(createdMealLog);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                return StatusCode(500, "An error occurred while saving. Please check if the provided DailyLog ID exists!");
+                return StatusCode(500, ex.InnerException?.Message ?? ex.Message);
             }
         }
 
@@ -54,6 +56,5 @@ namespace FitTracker.API.Controllers
             if (!deletedMealLog) return NotFound("The meal log to be deleted was not found.");
             return NoContent();
         }
-
     }
 }

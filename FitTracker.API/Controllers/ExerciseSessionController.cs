@@ -1,5 +1,4 @@
 ﻿using FitTracker.Core.DTOs;
-using FitTracker.Core.Entities;
 using FitTracker.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -18,7 +17,6 @@ namespace FitTracker.API.Controllers
             _exerciseService = exerciseService;
         }
 
-        
         [HttpPost("{dailyLogId}")]
         public async Task<IActionResult> AddExercise(Guid dailyLogId, [FromBody] ExerciseSessionCreateDto exerciseDto)
         {
@@ -26,28 +24,26 @@ namespace FitTracker.API.Controllers
 
             try
             {
-                var createdExercise = await _exerciseService.AddExerciseToLogAsync(dailyLogId, exerciseDto );
-                return CreatedAtAction(nameof(AddExercise), new { id = createdExercise.Id }, createdExercise);
+                var createdExercise = await _exerciseService.AddExerciseToLogAsync(dailyLogId, exerciseDto);
+                return Ok(createdExercise);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-            
-                return StatusCode(500, "An error occurred while saving. Please check if the provided DailyLog ID exists!");
+                return StatusCode(500, ex.InnerException?.Message ?? ex.Message);
             }
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateExercise(Guid id, [FromBody] ExerciseSessionUpdateDto updateDto) 
+        public async Task<IActionResult> UpdateExercise(Guid id, [FromBody] ExerciseSessionUpdateDto updateDto)
         {
-            if(updateDto == null) return BadRequest("Invalid exercise data.");
-        
+            if (updateDto == null) return BadRequest("Invalid exercise data.");
+
             var updatedExercise = await _exerciseService.UpdateExerciseAsync(id, updateDto);
             if (updatedExercise == null) return NotFound("The exercise to be updated was not found.");
 
             return Ok(updatedExercise);
         }
 
-        
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteExercise(Guid id)
         {
